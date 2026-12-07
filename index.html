@@ -116,17 +116,22 @@
         <div id="status">Pronto per la scansione</div>
     </div>
 
-    <script>
+        <script>
         const tg = window.Telegram.WebApp;
         tg.ready();
         tg.expand();
 
-        // INSERISCI LO USERNAME DEL TUO BOT SENZA LA @ (es. "MioRadarBot")
-        const BOT_USERNAME = "INSERISCI_USERNAME_DEL_BOT";
+        // ⚠️ IMPORTANTE: Metti qui lo username esatto del tuo bot SENZA @ (es. "RadarCelle123_bot")
+        const BOT_USERNAME = "INSERISCI_QUI_LO_USERNAME_DEL_BOT";
 
         function avviaScansione() {
             const btn = document.getElementById("btnScan");
             const status = document.getElementById("status");
+
+            if (BOT_USERNAME.includes("INSERISCI")) {
+                status.innerText = "❌ Errore: non hai impostato BOT_USERNAME nell'HTML!";
+                return;
+            }
 
             if (!navigator.geolocation) {
                 status.innerText = "❌ GPS non supportato.";
@@ -138,27 +143,29 @@
 
             navigator.geolocation.getCurrentPosition(
                 (pos) => {
-                    status.innerText = "✅ Invio coordinate...";
                     const lat = pos.coords.latitude.toFixed(6);
                     const lon = pos.coords.longitude.toFixed(6);
                     const op = document.getElementById("operatore").value;
                     const tec = document.getElementById("tecnologia").value;
 
-                    // Codifica i dati in Base64 sicuro per URL (parametro start di Telegram)
+                    // Codifica i dati in Base64 URL-safe
                     const rawString = `${lat}|${lon}|${op}|${tec}`;
                     const encoded = btoa(rawString).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-                    // Apre il link deep-link del bot che invia automaticamente /start <encoded>
-                    tg.openTelegramLink(`https://t.me{BOT_USERNAME}?start=${encoded}`);
-                    tg.close();
+                    const link = `https://t.me{BOT_USERNAME}?start=${encoded}`;
+                    status.innerText = "✅ Apro chat bot...";
+
+                    // Reindirizzamento standard: chiude la WebApp e lancia /start nel bot
+                    window.location.href = link;
                 },
                 (err) => {
                     btn.disabled = false;
-                    status.innerText = "⚠️ Errore GPS: attiva la posizione sul telefono.";
+                    status.innerText = "⚠️ Errore GPS (" + err.code + "): " + err.message;
                 },
                 { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
             );
         }
     </script>
+
 </body>
 </html>
