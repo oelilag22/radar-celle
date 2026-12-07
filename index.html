@@ -8,51 +8,64 @@
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            min-height: 100vh;
+            height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             color: #ffffff;
-            background: radial-gradient(circle at bottom, #102a43 0%, #050b14 100%);
+            background: radial-gradient(circle at bottom, #102a43 0%, #050b14 100%),
+                        url('https://unsplash.com') center/cover no-repeat;
+            background-blend-mode: overlay;
             padding: 20px;
         }
         .glass-card {
             width: 100%;
-            max-width: 360px;
+            max-width: 350px;
             background: rgba(255, 255, 255, 0.08);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
             border: 1px solid rgba(255, 255, 255, 0.18);
             border-radius: 28px;
-            padding: 28px 22px;
+            padding: 32px 24px;
             text-align: center;
             box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
         }
         .radar-icon {
-            width: 68px;
-            height: 68px;
-            margin: 0 auto 16px;
+            width: 72px;
+            height: 72px;
+            margin: 0 auto 20px;
             border-radius: 50%;
             background: rgba(0, 198, 255, 0.15);
             border: 1px solid rgba(0, 198, 255, 0.4);
             display: flex;
             justify-content: center;
             align-items: center;
-            font-size: 32px;
+            font-size: 34px;
             box-shadow: 0 0 25px rgba(0, 198, 255, 0.35);
+            animation: pulse 2.2s infinite;
         }
-        h1 { font-size: 21px; font-weight: 700; margin-bottom: 6px; }
-        p.subtitle { font-size: 13px; color: #b0c4de; line-height: 1.4; margin-bottom: 20px; }
-        .filters { display: flex; gap: 10px; margin-bottom: 20px; }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 198, 255, 0.5); }
+            70% { box-shadow: 0 0 0 18px rgba(0, 198, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 198, 255, 0); }
+        }
+        h1 { font-size: 22px; font-weight: 700; margin-bottom: 8px; letter-spacing: 0.3px; }
+        p.subtitle { font-size: 14px; color: #b0c4de; line-height: 1.4; margin-bottom: 22px; }
+        .filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 22px;
+        }
         select {
             flex: 1;
-            padding: 10px;
+            padding: 10px 12px;
             border-radius: 12px;
             border: 1px solid rgba(255, 255, 255, 0.2);
-            background: rgba(10, 20, 35, 0.85);
+            background: rgba(10, 20, 35, 0.7);
             color: #ffffff;
             font-size: 13px;
+            outline: none;
         }
         .btn-scan {
             width: 100%;
@@ -63,31 +76,25 @@
             color: #ffffff;
             font-size: 16px;
             font-weight: 700;
+            letter-spacing: 0.5px;
             cursor: pointer;
             box-shadow: 0 8px 25px rgba(0, 114, 255, 0.45);
+            transition: transform 0.15s ease, opacity 0.2s;
         }
+        .btn-scan:active { transform: scale(0.96); }
+        .btn-scan:disabled { opacity: 0.6; cursor: not-allowed; }
         #status {
             margin-top: 16px;
-            font-size: 13px;
+            font-size: 12px;
             color: #7dd3fc;
-            word-break: break-word;
-        }
-        #linkFallback {
-            display: none;
-            margin-top: 15px;
-            padding: 12px;
-            background: #10b981;
-            color: #000;
-            font-weight: bold;
-            border-radius: 12px;
-            text-decoration: none;
+            min-height: 18px;
         }
     </style>
 </head>
 <body>
     <div class="glass-card">
         <div class="radar-icon">📡</div>
-        <h1>Radar Celle LTE v2</h1>
+        <h1>Radar Celle LTE</h1>
         <p class="subtitle">Rileva la posizione GPS e trova i 15 ripetitori più vicini.</p>
 
         <div class="filters">
@@ -105,70 +112,53 @@
             </select>
         </div>
 
-        <button id="btnScan" class="btn-scan">📍 SCANSIONA ORA</button>
-        <div id="status">Pronto (v2)</div>
-        <a id="linkFallback" href="#">👉 TOCCA QUI PER INVIARE AL BOT</a>
+        <button id="btnScan" class="btn-scan" onclick="avviaScansione()">📍 SCANSIONA ORA</button>
+        <div id="status">Pronto per la scansione</div>
     </div>
 
     <script>
-        // ⚠️ SCRIVI QUI LO USERNAME DEL TUO BOT SENZA @ (es. "MioRadarBot")
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+
+        // INSERISCI LO USERNAME DEL TUO BOT SENZA LA @ (es. "MioRadarBot")
         const BOT_USERNAME = "Alarm_Hector85_bot";
 
-        const tg = window.Telegram ? window.Telegram.WebApp : null;
-        if (tg) {
-            tg.ready();
-            tg.expand();
-        }
-
-        document.getElementById("btnScan").addEventListener("click", function() {
+        function avviaScansione() {
+            const btn = document.getElementById("btnScan");
             const status = document.getElementById("status");
-            const fallback = document.getElementById("linkFallback");
 
-            try {
-                if (BOT_USERNAME === "Alarm_Hector85_bot" || BOT_USERNAME.trim() === "") {
-                    status.innerText = "❌ ERRORE: Non hai cambiato Alarm_Hector85_bot nel codice HTML!";
-                    return;
-                }
-
-                if (!navigator.geolocation) {
-                    status.innerText = "❌ GPS non supportato su questo browser.";
-                    return;
-                }
-
-                status.innerText = "🛰️ Richiesta GPS in corso...";
-
-                navigator.geolocation.getCurrentPosition(
-                    function(pos) {
-                        const lat = pos.coords.latitude.toFixed(6);
-                        const lon = pos.coords.longitude.toFixed(6);
-                        const op = document.getElementById("operatore").value;
-                        const tec = document.getElementById("tecnologia").value;
-
-                        const rawString = lat + "|" + lon + "|" + op + "|" + tec;
-                        const encoded = btoa(rawString).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-                        const link = "https://t.me" + BOT_USERNAME + "?start=" + encoded;
-
-                        status.innerText = "✅ GPS OK: " + lat + ", " + lon;
-                        
-                        // Mostra anche un pulsante verde diretto nel caso il redirect automatico venga bloccato
-                        fallback.href = link;
-                        fallback.style.display = "block";
-
-                        if (tg && tg.openTelegramLink) {
-                            tg.openTelegramLink(link);
-                        } else {
-                            window.location.href = link;
-                        }
-                    },
-                    function(err) {
-                        status.innerText = "⚠️ Errore GPS (" + err.code + "): " + err.message;
-                    },
-                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-                );
-            } catch (e) {
-                status.innerText = "❌ Errore JS: " + e.message;
+            if (!navigator.geolocation) {
+                status.innerText = "❌ GPS non supportato.";
+                return;
             }
-        });
+
+            btn.disabled = true;
+            status.innerText = "🛰️ Acquisizione satelliti GPS...";
+
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    status.innerText = "✅ Invio coordinate...";
+                    const lat = pos.coords.latitude.toFixed(6);
+                    const lon = pos.coords.longitude.toFixed(6);
+                    const op = document.getElementById("operatore").value;
+                    const tec = document.getElementById("tecnologia").value;
+
+                    // Codifica i dati in Base64 sicuro per URL (parametro start di Telegram)
+                    const rawString = `${lat}|${lon}|${op}|${tec}`;
+                    const encoded = btoa(rawString).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+                    // Apre il link deep-link del bot che invia automaticamente /start <encoded>
+                    tg.openTelegramLink(`https://t.me{BOT_USERNAME}?start=${encoded}`);
+                    tg.close();
+                },
+                (err) => {
+                    btn.disabled = false;
+                    status.innerText = "⚠️ Errore GPS: attiva la posizione sul telefono.";
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        }
     </script>
 </body>
 </html>
