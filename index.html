@@ -116,13 +116,13 @@
         <div id="status">Pronto per la scansione</div>
     </div>
 
-            <script>
+    <script>
         const tg = window.Telegram.WebApp;
         tg.ready();
         tg.expand();
 
-        // INSERISCI QUI IL TOKEN DEL TUO BOT TELEGRAM
-        const BOT_TOKEN = "7g";
+        // INSERISCI LO USERNAME DEL TUO BOT SENZA LA @ (es. "MioRadarBot")
+        const BOT_USERNAME = "INSERISCI_USERNAME_DEL_BOT";
 
         function avviaScansione() {
             const btn = document.getElementById("btnScan");
@@ -133,60 +133,32 @@
                 return;
             }
 
-            // Recupera l'ID chat dell'utente che ha aperto la Mini App
-            const chatId = tg.initDataUnsafe?.user?.id;
-            if (!chatId) {
-                status.innerText = "⚠️ Errore: apri la pagina dall'interno di Telegram.";
-                return;
-            }
-
             btn.disabled = true;
             status.innerText = "🛰️ Acquisizione satelliti GPS...";
 
             navigator.geolocation.getCurrentPosition(
-                async (pos) => {
-                    status.innerText = "📡 Invio coordinate al server...";
+                (pos) => {
+                    status.innerText = "✅ Invio coordinate...";
+                    const lat = pos.coords.latitude.toFixed(6);
+                    const lon = pos.coords.longitude.toFixed(6);
+                    const op = document.getElementById("operatore").value;
+                    const tec = document.getElementById("tecnologia").value;
 
-                    const payload = JSON.stringify({
-                        azione: "SCANSIONE",
-                        lat: pos.coords.latitude,
-                        lon: pos.coords.longitude,
-                        operatore: document.getElementById("operatore").value,
-                        tecnologia: document.getElementById("tecnologia").value
-                    });
+                    // Codifica i dati in Base64 sicuro per URL (parametro start di Telegram)
+                    const rawString = `${lat}|${lon}|${op}|${tec}`;
+                    const encoded = btoa(rawString).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-                    try {
-                        // Invia un messaggio nascosto/di servizio direttamente via API Telegram
-                        const url = `https://telegram.org{BOT_TOKEN}/sendMessage`;
-                        const res = await fetch(url, {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({
-                                chat_id: chatId,
-                                text: `RADAR_DATA:${payload}`
-                            })
-                        });
-
-                        if (res.ok) {
-                            status.innerText = "✅ Fatto!";
-                            tg.close(); // Chiude la Mini App
-                        } else {
-                            throw new Error("Errore API Telegram");
-                        }
-                    } catch (e) {
-                        btn.disabled = false;
-                        status.innerText = "❌ Errore di rete: " + e.message;
-                    }
+                    // Apre il link deep-link del bot che invia automaticamente /start <encoded>
+                    tg.openTelegramLink(`https://t.me{BOT_USERNAME}?start=${encoded}`);
+                    tg.close();
                 },
                 (err) => {
                     btn.disabled = false;
-                    status.innerText = "⚠️ Errore GPS: attiva la posizione.";
+                    status.innerText = "⚠️ Errore GPS: attiva la posizione sul telefono.";
                 },
                 { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
             );
         }
     </script>
-
-
 </body>
 </html>
