@@ -72,15 +72,13 @@
             font-weight: 700;
             cursor: pointer;
             box-shadow: 0 8px 25px rgba(0, 114, 255, 0.45);
-            transition: transform 0.15s ease;
         }
         .btn-scan:active { transform: scale(0.96); }
-        .btn-scan:disabled { opacity: 0.6; cursor: not-allowed; }
         #status {
             margin-top: 16px;
             font-size: 13px;
             color: #7dd3fc;
-            min-height: 18px;
+            min-height: 20px;
         }
     </style>
 </head>
@@ -105,46 +103,50 @@
             </select>
         </div>
 
-        <button id="btnScan" class="btn-scan">📍 SCANSIONA ORA</button>
-        <div id="status">Pronto per la scansione</div>
+        <button id="btnScan" class="btn-scan" onclick="avvia()">📍 SCANSIONA ORA</button>
+        <div id="status">Pronto</div>
     </div>
 
     <script>
-        const tg = window.Telegram.WebApp;
-        tg.ready();
-        tg.expand();
+        try {
+            if (window.Telegram && window.Telegram.WebApp) {
+                window.Telegram.WebApp.ready();
+                window.Telegram.WebApp.expand();
+            }
+        } catch (e) {}
 
-        document.getElementById("btnScan").addEventListener("click", function() {
-            const btn = document.getElementById("btnScan");
-            const status = document.getElementById("status");
+        function avvia() {
+            var status = document.getElementById("status");
+            status.innerText = "🛰️ Rilevamento GPS...";
 
             if (!navigator.geolocation) {
                 status.innerText = "❌ GPS non supportato.";
                 return;
             }
 
-            btn.disabled = true;
-            status.innerText = "🛰️ Acquisizione satelliti GPS...";
-
             navigator.geolocation.getCurrentPosition(
                 function(pos) {
-                    const dati = JSON.stringify({
+                    var dati = JSON.stringify({
                         lat: pos.coords.latitude,
                         lon: pos.coords.longitude,
                         operatore: document.getElementById("operatore").value,
                         tecnologia: document.getElementById("tecnologia").value
                     });
 
-                    status.innerText = "✅ Invio al bot...";
-                    tg.sendData(dati);
+                    status.innerText = "✅ Invio dati...";
+
+                    if (window.Telegram && window.Telegram.WebApp) {
+                        window.Telegram.WebApp.sendData(dati);
+                    } else {
+                        status.innerText = "❌ Apri la pagina da Telegram.";
+                    }
                 },
                 function(err) {
-                    btn.disabled = false;
-                    status.innerText = "⚠️ Errore GPS: attiva la posizione sul telefono.";
+                    status.innerText = "⚠️ Errore GPS (" + err.code + "): attiva la posizione.";
                 },
                 { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
             );
-        });
+        }
     </script>
 </body>
 </html>
