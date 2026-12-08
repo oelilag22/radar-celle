@@ -121,22 +121,17 @@
         <a id="btnConfirm" href="#">✅ INVIA COORDINATE AL BOT</a>
     </div>
 
-    <script>
-        const BOT_USERNAME = "Alarm_Hector85_bot";
-        const tg = window.Telegram ? window.Telegram.WebApp : null;
-
-        if (tg) {
-            tg.ready();
-            tg.expand();
-        }
+        <script>
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
 
         document.getElementById("btnScan").addEventListener("click", function() {
             const btn = document.getElementById("btnScan");
             const status = document.getElementById("status");
-            const btnConfirm = document.getElementById("btnConfirm");
 
             if (!navigator.geolocation) {
-                status.innerText = "❌ GPS non supportato su questo dispositivo.";
+                status.innerText = "❌ GPS non supportato.";
                 return;
             }
 
@@ -145,33 +140,25 @@
 
             navigator.geolocation.getCurrentPosition(
                 function(pos) {
-                    const lat = pos.coords.latitude.toFixed(6);
-                    const lon = pos.coords.longitude.toFixed(6);
-                    const op = document.getElementById("operatore").value;
-                    const tec = document.getElementById("tecnologia").value;
+                    const dati = JSON.stringify({
+                        lat: pos.coords.latitude,
+                        lon: pos.coords.longitude,
+                        operatore: document.getElementById("operatore").value,
+                        tecnologia: document.getElementById("tecnologia").value
+                    });
 
-                    const rawString = `${lat}|${lon}|${op}|${tec}`;
-                    const encoded = btoa(rawString).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-                    const urlBot = `https://t.me/${BOT_USERNAME}?start=${encoded}`;
-
-                    status.innerText = `✅ GPS rilevato (${lat}, ${lon})`;
-                    btnConfirm.href = urlBot;
-                    btnConfirm.style.display = "block";
-
-                    if (tg && tg.openTelegramLink) {
-                        tg.openTelegramLink(urlBot);
-                        setTimeout(() => tg.close(), 400);
-                    } else {
-                        window.location.href = urlBot;
-                    }
+                    status.innerText = "✅ Invio al bot...";
+                    // Invia direttamente a Telegram e chiude la finestra senza aprire link
+                    tg.sendData(dati);
                 },
                 function(err) {
                     btn.disabled = false;
-                    status.innerText = "⚠️ Attiva il GPS sul telefono e riprova.";
+                    status.innerText = "⚠️ Errore GPS: attiva la posizione sul telefono.";
                 },
                 { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
             );
         });
     </script>
+
 </body>
 </html>
