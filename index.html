@@ -152,7 +152,7 @@
 
                     const rawString = `${lat}|${lon}|${op}|${tec}`;
                     const encoded = btoa(rawString).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-                    const urlBot = `https://t.me{BOT_USERNAME}?start=${encoded}`;
+                    const urlBot = `https://t.me/{BOT_USERNAME}?start=${encoded}`;
 
                     status.innerText = `✅ GPS rilevato (${lat}, ${lon})`;
                     btnConfirm.href = urlBot;
